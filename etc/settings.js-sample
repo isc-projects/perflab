@@ -28,7 +28,13 @@ module.exports = {
 	hosts: {
 		dns: {
 			server: '<dns-server-host>',
-			tester:	'<dns-client-host>'
+			tester:	'<dns-client-host>',
+			/*
+			 * optional client overrides for reverse agents, which run
+			 * the server on the client host and the client locally.
+			 * 'server' defaults to the 'tester' value above.
+			 */
+			// reverse: { server: '<dns-client-address>' }
 		},
 		dhcp: {
 			server: '<dhcp-server-host>',
@@ -42,7 +48,10 @@ module.exports = {
 	 * server basis to control which programs are tested on that
 	 * server.  Omit or set to { } if not required.
 	 */
-        queueFilter: {type: {$in: ['bind', 'bind_meson', 'echo', 'knot', 'nsd']}},
+	queueFilter: {type: {$in: [
+		'bind', 'bind_meson', 'bind_private', 'bind_meson_private',
+		'bind_meson_reverse', 'bind_docker', 'echo', 'knot', 'nsd'
+	]}},
 
 	/*
 	 * alternative version for DHCP testing */
@@ -67,6 +76,23 @@ module.exports = {
 	agents: {
 		bind: {
 			repo: { vcs: 'git', url: 'https://gitlab.isc.org/isc-projects/bind9.git' }
+		},
+		bind_private: {
+			repo: { vcs: 'git', url: 'https://git.example.invalid/bind9.git' }
+		},
+		bind_meson_reverse: {
+			// builds with the 'bind' settings, runs named on this host
+			// (defaults to hosts.dns.tester) at the same paths
+			host: '<dns-client-host>',
+			sshArgs: ['-o', 'BatchMode=yes'],
+			bundleLibs: true,	// copy non-libc shared libraries named needs
+			syncZones: true		// rsync the zones directory before each run
+		},
+		bind_docker: {
+			// Put the full image reference (name:tag or name@sha256:...) in Docker image.
+			dockerBinary: '/usr/bin/docker',
+			command: 'named',
+			dockerArgs: []
 		},
 		nsd: {
 			repo: { vcs: 'git', url: 'https://github.com/NLnetLabs/nsd.git' }
