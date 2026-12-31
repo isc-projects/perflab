@@ -50,7 +50,7 @@ module.exports = {
 	 */
 	queueFilter: {type: {$in: [
 		'bind', 'bind_meson', 'bind_private', 'bind_meson_private',
-		'bind_meson_reverse', 'echo', 'knot', 'nsd'
+		'bind_meson_reverse', 'bind_docker', 'echo', 'knot', 'nsd'
 	]}},
 
 	/*
@@ -87,6 +87,12 @@ module.exports = {
 			sshArgs: ['-o', 'BatchMode=yes'],
 			bundleLibs: true,	// copy non-libc shared libraries named needs
 			syncZones: true		// rsync the zones directory before each run
+		},
+		bind_docker: {
+			// Put the full image reference (name:tag or name@sha256:...) in Docker image.
+			dockerBinary: '/usr/bin/docker',
+			command: 'named',
+			dockerArgs: []
 		},
 		nsd: {
 			repo: { vcs: 'git', url: 'https://github.com/NLnetLabs/nsd.git' }
