@@ -1,0 +1,59 @@
+FROM fedora:43
+
+# BIND dependencies (meson build)
+# Includes common build tools (gcc, git, pkg-config) used by all three
+RUN dnf install -y \
+        gcc gcc-c++ git pkg-config python3 \
+        meson ninja-build \
+        openssl-devel libuv-devel userspace-rcu-devel libcap-devel \
+    && dnf clean all
+
+# Knot DNS dependencies (autotools build)
+RUN dnf install -y \
+        autoconf automake libtool make \
+        gnutls-devel lmdb-devel libedit-devel \
+    && dnf clean all
+
+ARG BIND_BRANCH=main
+ARG KNOT_BRANCH=master
+ARG NSD_BRANCH=master
+
+WORKDIR /build
+ENV PATH="/opt/bind/sbin:/opt/bind/bin:${PATH}"
+
+# Clone and build BIND (meson)
+RUN git clone --depth 1 -b ${BIND_BRANCH} \
+        https://gitlab.isc.org/isc-projects/bind9.git /build/bind9 \
+    && cd /build/bind9 \
+    && meson setup --buildtype=release --prefix=/opt/bind --libdir=lib builddir \
+    && meson compile -C builddir \
+    && meson install -C builddir \
+    && echo /opt/bind/lib > /etc/ld.so.conf.d/bind.conf \
+    && ldconfig \
+    && named -V
+
+# Clone and build Knot DNS (autotools)
+RUN git clone --depth 1 -b ${KNOT_BRANCH} \
+        https://gitlab.nic.cz/knot/knot-dns.git /build/knot-dns \
+    && cd /build/knot-dns \
+    && autoreconf -fi \
+    && ./configure --prefix=/opt/knot --disable-documentation \
+    && make -j"$(nproc)" \
+    && make install
+
+# Install dnstap dependencies after building BIND and Knot so they
+# don't change which features those builds auto-detect.
+RUN dnf install -y \
+        flex bison openssl-devel libevent-devel \
+        fstrm-devel /usr/bin/protoc-gen-c 'pkgconfig(libprotobuf-c)' \
+    && dnf clean all
+
+# Clone and build NSD (autotools)
+RUN git clone --depth 1 -b ${NSD_BRANCH} \
+        https://github.com/NLnetLabs/nsd.git /build/nsd \
+    && cd /build/nsd \
+    && git submodule update --init simdzone \
+    && autoreconf -fi \
+    && ./configure --prefix=/opt/nsd --enable-root-server \
+    && make -j"$(nproc)" \
+    && make install
