@@ -42,7 +42,10 @@ module.exports = {
 	 * server basis to control which programs are tested on that
 	 * server.  Omit or set to { } if not required.
 	 */
-        queueFilter: {type: {$in: ['bind', 'bind_meson', 'echo', 'knot', 'nsd']}},
+	queueFilter: {type: {$in: [
+		'bind', 'bind_meson', 'bind_private', 'bind_meson_private',
+		'echo', 'knot', 'nsd'
+	]}},
 
 	/*
 	 * alternative version for DHCP testing */
@@ -67,6 +70,9 @@ module.exports = {
 	agents: {
 		bind: {
 			repo: { vcs: 'git', url: 'https://gitlab.isc.org/isc-projects/bind9.git' }
+		},
+		bind_private: {
+			repo: { vcs: 'git', url: 'https://git.example.invalid/bind9.git' }
 		},
 		nsd: {
 			repo: { vcs: 'git', url: 'https://github.com/NLnetLabs/nsd.git' }
